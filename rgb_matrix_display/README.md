@@ -37,6 +37,30 @@ sudo python3 main.py
 
 Press `Ctrl+C` to stop — the matrix is cleared on shutdown.
 
+## Virtual testing (no hardware)
+
+You can run the whole thing on a desktop with no Pi and no panel — it renders
+to a **virtual 64×64 board in your browser** via `RGBMatrixEmulator`. The app
+auto-detects: if the real `rgbmatrix` library isn't installed, it uses the
+emulator automatically. Music still flows the same way (phone → Spotify →
+Last.fm scrobble → this app).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt   # deps + the emulator
+cp .env.example .env                  # fill in your Last.fm key + username
+python3 main.py                       # no sudo needed
+```
+
+Then open **<http://localhost:8000>** — this shows the virtual board with the
+**song title and artist captioned beneath it**. (The raw board alone is also at
+<http://localhost:8888>.) Play a song on your phone (Spotify connected to
+Last.fm) and the album art spins up with its caption.
+
+The caption is a virtual-display extra: it runs only under the emulator and
+never touches the LED output, so real hardware is unaffected.
+
 ## Configuration (`.env`)
 
 | Key                 | Default | Notes                                   |

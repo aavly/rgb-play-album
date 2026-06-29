@@ -7,7 +7,17 @@ from typing import Optional
 
 from PIL import Image, ImageDraw
 
-from rgbmatrix import RGBMatrix, RGBMatrixOptions
+# Prefer the real hardware library (on the Pi); fall back to the emulator
+# (RGBMatrixEmulator) so the same app can run on a desktop in a browser window.
+# Both expose an identical RGBMatrix / RGBMatrixOptions API.
+try:
+    from rgbmatrix import RGBMatrix, RGBMatrixOptions
+
+    USING_EMULATOR = False
+except ImportError:  # pragma: no cover - depends on the host
+    from RGBMatrixEmulator import RGBMatrix, RGBMatrixOptions
+
+    USING_EMULATOR = True
 
 from config import config
 import art
@@ -20,16 +30,25 @@ FRAME_TIME = 1.0 / TARGET_FPS
 
 
 def build_matrix() -> RGBMatrix:
-    """Construct the RGBMatrix from configured options for the Adafruit Bonnet."""
+    """Construct the RGBMatrix from configured options.
+
+    On the Pi this drives the Adafruit Bonnet; with no `rgbmatrix` library
+    present it transparently drives the emulator instead.
+    """
     options = RGBMatrixOptions()
     options.rows = config.LED_ROWS
     options.cols = config.LED_COLS
     options.chain_length = 1
     options.parallel = 1
-    options.gpio_slowdown = config.LED_GPIO_SLOWDOWN
-    # Adafruit RGB Matrix Bonnet uses the "adafruit-hat" hardware mapping.
-    options.hardware_mapping = "adafruit-hat"
-    options.drop_privileges = False
+
+    if not USING_EMULATOR:
+        # Pi-only hardware options; the emulator doesn't accept these.
+        options.gpio_slowdown = config.LED_GPIO_SLOWDOWN
+        # Adafruit RGB Matrix Bonnet uses the "adafruit-hat" hardware mapping.
+        options.hardware_mapping = "adafruit-hat"
+        options.drop_privileges = False
+
+    log.info("Using %s backend.", "EMULATOR" if USING_EMULATOR else "hardware")
     return RGBMatrix(options=options)
 
 

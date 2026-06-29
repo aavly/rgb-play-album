@@ -14,7 +14,12 @@ from typing import Optional
 from config import config
 import lastfm
 import art
-from matrix import build_matrix, MatrixRenderer
+from matrix import build_matrix, MatrixRenderer, USING_EMULATOR
+
+# The Now Playing caption page is a virtual-display nicety only — it is never
+# started on real hardware, so the LED output is identical on the Pi.
+if USING_EMULATOR:
+    import nowplaying
 
 logging.basicConfig(
     level=logging.INFO,
@@ -34,6 +39,8 @@ class App:
         matrix = build_matrix()
         self._renderer = MatrixRenderer(matrix)
         self._renderer.start()
+        if USING_EMULATOR:
+            nowplaying.start()
         log.info("Matrix renderer started. Polling Last.fm every %ss.", config.POLL_INTERVAL)
 
     def shutdown(self, *_args) -> None:
@@ -52,6 +59,8 @@ class App:
                 log.info("Nothing playing — switching to idle animation.")
                 self._current_key = None
                 self._renderer.set_art(None)
+                if USING_EMULATOR:
+                    nowplaying.set_now_playing("", "", playing=False)
             return
 
         if track.key == self._current_key:
@@ -59,6 +68,8 @@ class App:
 
         log.info("Now playing: %s — %s", track.artist, track.name)
         self._current_key = track.key
+        if USING_EMULATOR:
+            nowplaying.set_now_playing(track.artist, track.name, playing=True)
 
         image = art.download_album_art(track.image_url) if track.image_url else None
         if image is None:
